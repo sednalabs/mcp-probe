@@ -394,10 +394,7 @@ async fn list_all_tool_pages(
                 Some(json!({
                     "page": page_count,
                     "count": page_tool_names.len(),
-                    "next_cursor_present": result
-                        .next_cursor
-                        .as_deref()
-                        .is_some_and(|value| !value.trim().is_empty()),
+                    "next_cursor_present": result.next_cursor.is_some(),
                     "tool_names": page_tool_names,
                 })),
             );
@@ -406,13 +403,8 @@ async fn list_all_tool_pages(
         tool_names.extend(result.tools.iter().map(|tool| tool.name.to_string()));
         tools.extend(result.tools);
 
-        let Some(next_cursor) = result
-            .next_cursor
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string)
-        else {
+        // MCP continuation cursors are opaque, including empty strings.
+        let Some(next_cursor) = result.next_cursor else {
             break;
         };
         if page_count >= MAX_DISCOVERY_LIST_PAGES {
